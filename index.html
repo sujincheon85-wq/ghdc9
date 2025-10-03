@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>학생용 수학여행 안내</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{ --border:#e5e7eb; --muted:#6b7280; --bg:#ffffff; --ink:#111827; --sub:#374151 }
+    html,body{height:100%;background:var(--bg)}
+    body{margin:0;font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color:var(--ink)}
+    .tab-btn{border-bottom:2px solid transparent;}
+    .tab-btn.active{border-color:#111827; color:#111827; font-weight:600}
+    .panel{display:none}
+    .panel.active{display:block}
+    .card{border:1px solid var(--border); border-radius:1rem; padding:1rem}
+    .grid-auto-fill{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:0.75rem; }
+    .nowrap{white-space:nowrap}
+    .fade{animation:fade .2s ease}
+    @keyframes fade{from{opacity:.0;transform:translateY(4px)} to{opacity:1;transform:none}}
+    .label{font-size:.75rem;color:var(--muted)}
+    .value{font-weight:600}
+
+    /* 이름칩: 중립 색상 (가로 배치) */
+    .name-chip{display:inline-block; border:1px solid var(--border); border-radius:9999px; padding:.35rem .7rem; margin:.25rem .25rem 0 0; font-size:.95rem; background:#f9fafb}
+
+    /* 방 카드의 호실 영역 배경색 (여: 연핑크, 남: 하늘색) */
+    .room-head{border-radius:.75rem; padding:.6rem .8rem; border:1px solid var(--border);}
+    .room-girl{ background:#ffe4ec; border-color:#f9cdda; }
+    .room-boy{  background:#e0f2ff; border-color:#b3e1ff; }
+
+    /* 표 공통 (가로 스크롤 금지) → 카드+그리드 기반 */
+    .kv{display:grid; grid-template-columns: 120px 1fr; gap:.25rem .75rem; align-items:center}
+    .kv .k{color:var(--muted)}
+    .kv .v{font-weight:600}
+
+    .img-caption{font-size:.8rem; color:var(--muted); margin-top:.25rem}
+  </style>
+</head>
+<body>
+  <main class="max-w-screen-md mx-auto px-4 pb-24">
+    <!-- 헤더 -->
+    <header class="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-gray-200 mb-3">
+      <div class="max-w-screen-md mx-auto px-4 py-3">
+        <h1 class="text-xl font-bold">학생용 수학여행 안내</h1>
+        <p class="text-sm text-gray-500">일정 · 방 배정 · 버스 · 수하물 규정 · 개인 준비물 · 배달음식 규정 · 장소별 주의사항</p>
+      </div>
+      <!-- 탭 바 -->
+      <nav class="max-w-screen-md mx-auto px-1 pb-1">
+        <div class="grid grid-cols-3 gap-2 text-sm">
+          <button class="tab-btn py-2 px-2 rounded-md active" data-target="#home">메인</button>
+          <button class="tab-btn py-2 px-2 rounded-md" data-target="#schedule">일정</button>
+          <button class="tab-btn py-2 px-2 rounded-md" data-target="#rooms">방 배정</button>
+          <button class="tab-btn py-2 px-2 rounded-md" data-target="#bus">버스</button>
+          <button class="tab-btn py-2 px-2 rounded-md" data-target="#baggage">수하물 규정</button>
+          <button class="tab-btn py-2 px-2 rounded-md" data-target="#packing">개인 준비물</button>
+          <button class="tab-btn py-2 px-2 rounded-md" data-target="#delivery">배달음식 규정</button>
+          <button class="tab-btn py-2 px-2 rounded-md" data-target="#notes">장소별 주의사항</button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- 메인 -->
+    <section id="home" class="panel active fade">
+      <div class="card">
+        <h2 class="text-lg font-semibold">내 정보 빠르게 찾기</h2>
+        <p class="text-sm text-gray-500 mb-3">이름을 입력하면 본인의 <span class="font-semibold">방 배정</span>과 <span class="font-semibold">일자별 탑승 버스</span>를 한 번에 보여줘요.</p>
+        <div class="flex gap-2 mb-3">
+          <input id="qName" type="text" placeholder="예: 김민지" class="flex-1 border rounded-lg px-3 py-2" />
+          <button id="btnFind" class="border rounded-lg px-3 py-2">찾기</button>
+        </div>
+        <div id="result" class="space-y-3"></div>
+      </div>
+
+      <div class="mt-4 grid-auto-fill">
+        <div class="card">
+          <h3 class="font-semibold">안내</h3>
+          <p class="text-sm text-gray-600">탭을 눌러 필요한 정보를 확인하세요. 모든 정보는 학교 안내에 따라 수시로 업데이트됩니다.</p>
+        </div>
+        <div class="card">
+          <h3 class="font-semibold">업데이트 기록</h3>
+          <ul class="list-disc pl-5 text-sm text-gray-600">
+            <li>v1.3: 샘플 데이터 전부 제거(일정/방/버스), 구조만 유지</li>
+            <li>v1.2: 스크립트 정리(에러 제거), 일정/버스/주의사항 서브탭 안정화, 방 호실 색상 적용</li>
+            <li>v1.1: 일정/버스 서브탭 로직 수정, 방 호실 색상 적용</li>
+            <li>v1.0: 학생용 초기 배포 (일정/방/버스/규정/주의사항)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 일정 -->
+    <section id="schedule" class="panel fade">
+      <div class="card">
+        <h2 class="text-lg font-semibold mb-2">일정표</h2>
+        <!-- 1차 서브탭: 1일차/2일차/3일차/4일차 -->
+        <div id="schedule-subnav" class="flex flex-wrap gap-2 mb-2"></div>
+        <!-- 2차 서브탭: (3일차: 힐링/액티비티 A/액티비티 B) · (4일차: 1진/2진) -->
+        <div id="schedule-subnav-2" class="flex flex-wrap gap-2 mb-2"></div>
+        <!-- 콘텐츠 영역 -->
+        <div id="schedule-content" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- 방 배정 (방 호실 배경 색상) -->
+    <section id="rooms" class="panel fade">
+      <div class="card">
+        <h2 class="text-lg font-semibold mb-2">방 배정</h2>
+        <p class="text-sm text-gray-500 mb-2">방 <b>호실 영역</b>의 배경색으로 성별을 구분합니다. (여학생: 연핑크, 남학생: 하늘색)</p>
+        <!-- 1차 서브탭: 2-1 ~ 2-13 -->
+        <div id="rooms-subnav" class="flex flex-wrap gap-2 mb-2"></div>
+        <!-- 콘텐츠 영역 -->
+        <div id="rooms-content" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- 버스 -->
+    <section id="bus" class="panel fade">
+      <div class="card">
+        <h2 class="text-lg font-semibold mb-2">버스 배정</h2>
+        <p class="text-sm text-gray-500 mb-2">카테고리 → (필요 시) 테마/호차 서브탭 순서로 선택하세요.</p>
+        <!-- 1차 서브탭: 카테고리 -->
+        <div id="bus-subnav" class="flex flex-wrap gap-2 mb-2"></div>
+        <!-- 2차 서브탭: 호차 또는 테마 -->
+        <div id="bus-subnav-2" class="flex flex-wrap gap-2 mb-2"></div>
+        <!-- 3차 서브탭: (3일차 테마 선택 시) 테마별 호차 -->
+        <div id="bus-subnav-3" class="flex flex-wrap gap-2 mb-2"></div>
+        <!-- 콘텐츠 영역 -->
+        <div id="bus-content" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- 수하물 규정 (이미지 2장) -->
+    <section id="baggage" class="panel fade">
+      <div class="card">
+        <h2 class="text-lg font-semibold mb-2">수하물 규정</h2>
+        <p class="text-sm text-gray-500 mb-3">아래 두 이미지를 학교 배포 자료로 교체하세요. 파일 경로만 바꾸면 됩니다.</p>
+        <div class="space-y-5">
+          <figure>
+            <img src="assets/baggage_rule_1.jpg" alt="수하물 규정 1" class="w-full rounded-lg border" />
+            <figcaption class="img-caption">수하물 규정 (이미지 1) — <code>assets/baggage_rule_1.jpg</code>를 교체</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/baggage_rule_2.jpg" alt="수하물 규정 2" class="w-full rounded-lg border" />
+            <figcaption class="img-caption">수하물 규정 (이미지 2) — <code>assets/baggage_rule_2.jpg</code>를 교체</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 개인 준비물 -->
+    <section id="packing" class="panel fade">
+      <div class="card">
+        <h2 class="text-lg font-semibold mb-2">개인 준비물</h2>
+        <ul id="packing-list" class="list-disc pl-5 text-sm text-gray-700 space-y-1"></ul>
+      </div>
+    </section>
+
+    <!-- 배달음식 규정 -->
+    <section id="delivery" class="panel fade">
+      <div class="card">
+        <h2 class="text-lg font-semibold mb-2">배달음식 규정</h2>
+        <ul id="delivery-rules" class="list-disc pl-5 text-sm text-gray-700 space-y-1"></ul>
+      </div>
+    </section>
+
+    <!-- 장소별 주의사항 -->
+    <section id="notes" class="panel fade">
+      <div class="card">
+        <h2 class="text-lg font-semibold mb-2">장소별 주의사항</h2>
+        <!-- 서브탭: 동문시장 / 윈드카트1947 / 제주 워터월드 / 월정리 카약 / 안전사고 예방 -->
+        <div id="notes-subnav" class="flex flex-wrap gap-2 mb-2"></div>
+        <!-- 콘텐츠 영역 -->
+        <div id="notes-content" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================= 데이터 SEEDS ======================= -->
+  <script>
+    // ✅ 일정 (교사용 형식과 동일) — 필요 시 D3의 테마/ D4의 진에 따른 세부데이터를 추가해도 됨
+    const SCHEDULE_DATA = []; // 실제 일정 데이터 입력 전까지 비워둠 // 실제 일정 데이터 입력 전까지 비워둠
+
+    // ✅ 방 배정 데이터 (방 단위 성별 표기: room.gender = 'F'|'M')
+    const ROOMS_DATA = []; // 실제 방 배정 데이터 입력 전까지 비워둠 // 실제 방 배정 데이터 입력 전까지 비워둠
+
+    // ✅ 버스 서브탭 정의
+    const BUS_CAT_TABS = [
+      {key:'to_airport', label:'학교→김해공항'},
+      {key:'jeju_124', label:'제주 내 1·2·4일차'},
+      {key:'jeju_theme_d3', label:'3일차 테마별'},
+      {key:'to_school', label:'김해공항→학교'},
+    ];
+    const BUS_L2_MAP = {
+      to_airport: Array.from({length:12}).map((_,i)=>({key:`bus${i+1}`, label:`${i+1}호차`})),
+      to_school:  Array.from({length:12}).map((_,i)=>({key:`bus${i+1}`, label:`${i+1}호차`})),
+      jeju_124:   Array.from({length:13}).map((_,i)=>({key:`bus${i+1}`, label:`${i+1}호차`})),
+      jeju_theme_d3: [ {key:'heal', label:'힐링'}, {key:'actA', label:'액티비티 A'}, {key:'actB', label:'액티비티 B'} ]
+    };
+    const BUS_L3_MAP = {
+      heal: [1,2,3,4].map(n=>({key:`bus${n}`, label:`${n}호차`})),
+      actA: [5,6,7,13].map(n=>({key:`bus${n}`, label:`${n}호차`})),
+      actB: [8,9,10,11,12].map(n=>({key:`bus${n}`, label:`${n}호차`})),
+    };
+
+    // ✅ 버스 명단 데이터 (예시)
+    const BUS_ROSTER = {}; // 실제 버스 명단 입력 전까지 비워둠 // 실제 버스 명단 입력 전까지 비워둠
+
+    // ======================= DOM 유틸 =======================
+    function el(tag, attrs={}, children=[]) {
+      const $ = document.createElement(tag);
+      Object.entries(attrs).forEach(([k,v])=>{
+        if(k==='class') $.className=v; else if(k==='html') $.innerHTML=v; else $.setAttribute(k,v);
+      });
+      (Array.isArray(children)?children:[children]).filter(Boolean).forEach(c=>{
+        if(typeof c==='string') $.appendChild(document.createTextNode(c)); else $.appendChild(c);
+      });
+      return $;
+    }
+
+    function makeSubnav($wrapId, items, activeKey, onChange){
+      const wrap = document.getElementById($wrapId);
+      wrap.innerHTML = '';
+      items.forEach(({key,label})=>{
+        const btn = el('button',{class:`tab-btn py-1.5 px-3 rounded-md ${key===activeKey?'active':''}`});
+        btn.textContent = label;
+        btn.addEventListener('click',()=>{
+          // 🔄 활성 탭 시각 업데이트
+          wrap.querySelectorAll('.tab-btn').forEach(b=> b.classList.remove('active'));
+          btn.classList.add('active');
+          // 콜백 실행
+          onChange(key);
+        });
+        wrap.appendChild(btn);
+      });
+    })=>{
+        const btn = el('button',{class:`tab-btn py-1.5 px-3 rounded-md ${key===activeKey?'active':''}`});
+        btn.textContent = label;
+        btn.addEventListener('click',()=> onChange(key));
+        wrap.appendChild(btn);
+      });
+    }
+
+    // ======================= 일정 UI =======================
+    const SCHEDULE_TABS = [
+      {key:'D1', label:'1일차'},
+      {key:'D2', label:'2일차'},
+      {key:'D3', label:'3일차'},
+      {key:'D4', label:'4일차'},
+    ];
+    const SCHEDULE_TABS_L2 = {
+      D3: [ {key:'heal', label:'힐링'}, {key:'actA', label:'액티비티 A'}, {key:'actB', label:'액티비티 B'} ],
+      D4: [ {key:'jin1', label:'1진'}, {key:'jin2', label:'2진'} ]
+    };
+
+    function renderScheduleContent(dayKey/*, subKey*/){
+      const content = document.getElementById('schedule-content');
+      content.innerHTML = '';
+      const day = SCHEDULE_DATA.find(d=> d.day===dayKey);
+      if(!day){ content.appendChild(el('p',{class:'text-sm text-gray-500'},'해당 일자 데이터가 없습니다.')); return; }
+      const box = el('div',{class:'card'},[
+        el('div',{class:'flex items-center justify-between mb-1'},[
+          el('h3',{class:'font-semibold'}, `${day.day} · ${day.title}`)
+        ]),
+        el('ul',{class:'space-y-1'}, (day.items||[]).map(it=> el('li',{class:'flex gap-2 text-sm'},[
+          el('span',{class:'w-16 text-gray-500'}, it.time||''),
+          el('span',{}, it.text||'')
+        ])))
+      ]);
+      content.appendChild(box);
+    }
+
+    function renderScheduleUI(){
+      let active = 'D1';
+      let activeL2 = null;
+
+      const applyL2 = ()=>{
+        const l2 = SCHEDULE_TABS_L2[active] || [];
+        makeSubnav('schedule-subnav-2', l2, activeL2, (k)=>{ activeL2=k; renderScheduleContent(active, k); });
+        if(l2.length){ activeL2 = l2[0].key; renderScheduleContent(active, activeL2); }
+        else { activeL2 = null; renderScheduleContent(active); }
+      };
+
+      makeSubnav('schedule-subnav', SCHEDULE_TABS, active, (k)=>{ active=k; applyL2(); });
+      applyL2();
+    }
+
+    // ======================= 방 배정 UI =======================
+    const ROOMS_CLASS_TABS = Array.from({length:13}).map((_,i)=>({key:`2-${i+1}`, label:`2-${i+1}`}));
+
+    function renderRoomsClass(classKey){
+      const content = document.getElementById('rooms-content');
+      content.innerHTML = '';
+      const cls = ROOMS_DATA.find(c=> c.classId===classKey);
+      if(!cls){ content.appendChild(el('p',{class:'text-sm text-gray-500'},'해당 반 데이터가 아직 등록되지 않았습니다.')); return; }
+      const section = el('section',{class:'space-y-2'});
+      section.appendChild(el('h3',{class:'text-base font-semibold'}, cls.className));
+
+      (cls.rooms||[]).forEach(r=>{
+        const head = el('div',{class:`room-head ${r.gender==='F'?'room-girl':'room-boy'} mb-2`},[
+          el('div',{class:'kv'},[
+            el('div',{class:'k'},'호실'), el('div',{class:'v'}, r.room||'-'),
+            el('div',{class:'k'},'성별'), el('div',{class:'v'}, r.gender==='F'?'여학생':'남학생'),
+            el('div',{class:'k'},'담당'), el('div',{class:'v'}, r.teacher||'-'),
+          ])
+        ]);
+        const chipsWrap = el('div',{class:'text-sm text-gray-700'}, (r.names||[]).map(obj=> el('span',{class:'name-chip'}, obj.name)));
+        const card = el('div',{class:'card'},[head, chipsWrap]);
+        section.appendChild(card);
+      });
+      content.appendChild(section);
+    }
+
+    function renderRoomsUI(){
+      let active = ROOMS_CLASS_TABS[0].key;
+      makeSubnav('rooms-subnav', ROOMS_CLASS_TABS, active, (k)=>{ active=k; renderRoomsClass(active); });
+      renderRoomsClass(active);
+    }
+
+    // ======================= 버스 UI =======================
+    function renderBusList(roster){
+      const content = document.getElementById('bus-content');
+      content.innerHTML = '';
+      if(!roster || Object.keys(roster).length===0){ content.appendChild(el('p',{class:'text-sm text-gray-500'},'명단 데이터가 없습니다.')); return; }
+      Object.entries(roster).forEach(([busKey, info])=>{
+        const label = busKey.startsWith('bus') ? (busKey.replace('bus','')+"호차") : busKey;
+        const card = el('div',{class:'card'},[
+          el('div',{class:'kv mb-2'},[
+            el('div',{class:'k'},'호차'), el('div',{class:'v'}, label),
+            el('div',{class:'k'},'인솔'), el('div',{class:'v'}, (info.teachers||[]).join(', ')||'-')
+          ]),
+          el('div',{class:'text-sm text-gray-700'},[
+            el('div',{class:'label mb-1'},'탑승 학생'),
+            el('div',{}, (info.students||[]).map(n=> el('span',{class:'name-chip'}, n)))
+          ])
+        ]);
+        content.appendChild(card);
+      });
+    }
+
+    function renderBusUI(){
+      let cat = 'to_airport';
+      let l2 = null; // busXX or theme
+      let l3 = null; // busXX (for theme)
+
+      const applyL3 = ()=>{
+        const l3tabs = (cat==='jeju_theme_d3' && BUS_L3_MAP[l2]) ? BUS_L3_MAP[l2] : [];
+        makeSubnav('bus-subnav-3', l3tabs, l3, (k)=>{ l3=k; const roster = BUS_ROSTER[cat]?.[l2] ? { [k]: BUS_ROSTER[cat][l2][k] } : {}; renderBusList(roster); });
+        if(l3tabs.length){ l3 = l3tabs[0].key; const roster = BUS_ROSTER[cat]?.[l2] ? { [l3]: BUS_ROSTER[cat][l2][l3] } : {}; renderBusList(roster); }
+        else { document.getElementById('bus-subnav-3').innerHTML=''; }
+      };
+
+      const applyL2 = ()=>{
+        const l2tabs = BUS_L2_MAP[cat] || [];
+        makeSubnav('bus-subnav-2', l2tabs, l2, (k)=>{
+          l2=k;
+          if(cat==='jeju_theme_d3'){ applyL3(); }
+          else {
+            document.getElementById('bus-subnav-3').innerHTML='';
+            const roster = BUS_ROSTER[cat] ? { [l2]: BUS_ROSTER[cat][l2] } : {};
+            renderBusList(roster);
+          }
+        });
+        if(l2tabs.length){ l2 = l2tabs[0].key; if(cat==='jeju_theme_d3'){ applyL3(); } else { const roster = BUS_ROSTER[cat] ? { [l2]: BUS_ROSTER[cat][l2] } : {}; renderBusList(roster); } }
+      };
+
+      makeSubnav('bus-subnav', BUS_CAT_TABS, cat, (k)=>{ cat=k; applyL2(); });
+      applyL2();
+    }
+
+    // ======================= 기타 리스트 =======================
+    const PACKING_LIST = ['학생증/신분증', '복용 중인 약', '충전기/보조배터리', '우산/우비', '운동화/여벌 옷', '세면도구'];
+    const DELIVERY_RULES = ['허가된 시간/장소에서만', '분리수거 준수', '22:00 이후 금지', '지도 교사 지침 준수'];
+
+    function renderLists(){
+      const pl = document.querySelector('#packing-list'); pl.innerHTML=''; PACKING_LIST.forEach(t=> pl.appendChild(el('li',{}, t)));
+      const dr = document.querySelector('#delivery-rules'); dr.innerHTML=''; DELIVERY_RULES.forEach(t=> dr.appendChild(el('li',{}, t)));
+    }
+
+    // ======================= 장소별 주의사항 =======================
+    const NOTES_TABS = [
+      {key:'dongmun', label:'동문시장'},
+      {key:'windkart', label:'윈드카트1947'},
+      {key:'waterworld', label:'제주 워터월드'},
+      {key:'woljung-kayak', label:'월정리 카약'},
+      {key:'safety', label:'안전사고 예방'},
+    ];
+    const PLACE_NOTES = {
+      'dongmun': ['혼잡 시간대 지갑/휴대폰 등 소지품 주의', '시식/구매 시 대기 줄 질서 유지', '노점 차량 이동로 방해 금지'],
+      'windkart': ['탑승 전 안전 수칙 숙지(브리핑 필수)', '헬멧/보호장비 착용', '우천·강풍 시 진행 여부 확인'],
+      'waterworld': ['수영장 내 뛰지 않기', '튜브/장비 사용 규정 준수', '탈의실/샤워실 휴대품 관리'],
+      'woljung-kayak': ['구명조끼 반드시 착용', '파도/바람 세기 확인 후 탑승', '사진 촬영 시 균형 주의'],
+      'safety': ['안전보다 우선하는 일정은 없음', '혼자 이동 금지, 2인 이상 동행', '비상연락은 인솔 교사에게 즉시 보고']
+    };
+
+    function renderNotesContent(key){
+      const content = document.getElementById('notes-content');
+      content.innerHTML = '';
+      const items = PLACE_NOTES[key] || [];
+      const card = el('div',{class:'card'},[
+        el('ul',{class:'list-disc pl-5 text-sm text-gray-700 space-y-1'}, items.map(x=> el('li',{}, x)))
+      ]);
+      content.appendChild(card);
+    }
+
+    function renderNotesUI(){
+      let active = NOTES_TABS[0].key;
+      makeSubnav('notes-subnav', NOTES_TABS, active, (k)=>{ active=k; renderNotesContent(active); });
+      renderNotesContent(active);
+    }
+
+    // ======================= 상단 탭 전환 =======================
+    function setupTabs(){
+      document.querySelectorAll('header .tab-btn').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          document.querySelectorAll('header .tab-btn').forEach(b=> b.classList.remove('active'));
+          document.querySelectorAll('.panel').forEach(p=> p.classList.remove('active'));
+          btn.classList.add('active');
+          const t = document.querySelector(btn.dataset.target); if(t){ t.classList.add('active'); }
+        });
+      });
+    }
+
+    // ======================= 초기화 =======================
+    function init(){
+      setupTabs();
+      renderScheduleUI();
+      renderRoomsUI();
+      renderBusUI();
+      renderLists();
+      renderNotesUI();
+
+      document.getElementById('btnFind').addEventListener('click', ()=>{
+        const q = document.getElementById('qName').value;
+        const res = findMyInfo(q);
+        renderMyInfo(res);
+      });
+      document.getElementById('qName').addEventListener('keydown', (e)=>{
+        if(e.key==='Enter') document.getElementById('btnFind').click();
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+
+    // ======================= 검색 (내 정보) =======================
+    function findMyInfo(name){
+      name = (name||'').trim(); if(!name) return {rooms:[], buses:[]};
+      const rooms=[]; const buses=[];
+      ROOMS_DATA.forEach(cls=>{ (cls.rooms||[]).forEach(r=>{ if((r.names||[]).some(o=> o.name===name)){ rooms.push({ className: cls.className, room: r.room, teacher: r.teacher||'', gender:r.gender }); } }); });
+      // (간단 예시) jeju_124 카테고리에서만 탐색 — 실제로는 전 카테고리 순회 추천
+      Object.keys(BUS_ROSTER.jeju_124||{}).forEach(k=>{ const info = BUS_ROSTER.jeju_124[k]; if((info.students||[]).includes(name)){ buses.push({ day:'제주내', busName:k.replace('bus','')+'호차', teachers:(info.teachers||[]).join(', ') }); } });
+      return {rooms, buses};
+    }
+
+    function renderMyInfo(res){
+      const $ = document.querySelector('#result'); $.innerHTML='';
+      if((res.rooms||[]).length===0 && (res.buses||[]).length===0){ $.appendChild(el('p',{class:'text-sm text-gray-500'}, '일치하는 정보를 찾지 못했습니다. 이름 철자를 확인해 주세요.')); return; }
+      if(res.rooms && res.rooms.length){
+        const card = el('div',{class:'card'},[
+          el('h3',{class:'font-semibold mb-2'},'방 배정'),
+          ...res.rooms.map(x=> el('div',{class:'kv mb-1'},[
+            el('div',{class:'k'},'반/호실'), el('div',{class:'v'}, `${x.className} · ${x.room}`),
+            el('div',{class:'k'},'성별'), el('div',{class:'v'}, x.gender==='F'?'여학생':'남학생'),
+            el('div',{class:'k'},'담당'), el('div',{class:'v'}, x.teacher||'-')
+          ]))
+        ]);
+        $.appendChild(card);
+      }
+      if(res.buses && res.buses.length){
+        const card = el('div',{class:'card'},[
+          el('h3',{class:'font-semibold mb-2'},'일자별 탑승 버스'),
+          ...res.buses.map(x=> el('div',{class:'kv mb-1'},[
+            el('div',{class:'k'},'일자'), el('div',{class:'v'}, x.day),
+            el('div',{class:'k'},'노선'), el('div',{class:'v'}, x.busName),
+            el('div',{class:'k'},'인솔'), el('div',{class:'v'}, x.teachers||'-')
+          ]))
+        ]);
+        $.appendChild(card);
+      }
+    }
+  </script>
+</body>
+</html>
